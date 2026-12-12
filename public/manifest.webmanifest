@@ -1,7 +1,7 @@
 {
   "name": "D&D Companion",
   "short_name": "D&D",
-  "description": "Персонажи, инвентарь и совместные сессии в стиле Baldur's Gate 3",
+  "description": "Персонажи, инвентарь и совместные сессии для настольных приключений",
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",

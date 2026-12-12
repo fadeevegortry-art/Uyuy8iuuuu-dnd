@@ -537,3 +537,9 @@
   margin: 10px 0 0;
   font-size: 13px;
 }
+
+.lang-select {
+  margin-top: 24px;
+  max-width: 220px;
+  text-align: center;
+}

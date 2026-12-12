@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useApp } from '../state/AppContext'
-import { STAT_LABEL, statMod, modStr, KIND_LABEL, RARITY_LABEL, RARITY_COLOR } from '../types'
-import type { Character } from '../types'
+import { useI18n, STAT_KEYS, RARITY_KEYS, KIND_KEYS } from '../i18n'
+import { statMod, modStr, RARITY_COLOR } from '../types'
+import type { Character, Item, ItemKind, Rarity } from '../types'
 
 interface Props {
   characterId: string | null
@@ -11,7 +12,8 @@ interface Props {
 const MAX_PORTRAITS_BYTES = 2 * 1024 * 1024
 
 export default function CharacterEditor({ characterId, onBack }: Props) {
-  const { characters, items, patchCharacter, upsertCharacter } = useApp()
+  const { characters, items, patchCharacter } = useApp()
+  const { t } = useI18n()
   const character = useMemo(
     () => characters.find((c) => c.id === characterId) ?? null,
     [characters, characterId],
@@ -22,9 +24,9 @@ export default function CharacterEditor({ characterId, onBack }: Props) {
   if (!character) {
     return (
       <div className="panel empty">
-        Герой не найден.
+        {t('notFound')}
         <button className="btn" style={{ marginTop: 16 }} onClick={onBack}>
-          ← Назад
+          {t('backToMenu')}
         </button>
       </div>
     )
@@ -33,11 +35,11 @@ export default function CharacterEditor({ characterId, onBack }: Props) {
   const setPortrait = (file: File | null) => {
     if (!file) return
     if (!file.type.startsWith('image/png')) {
-      alert('Портрет принимается в формате PNG.')
+      alert(t('pngOnly'))
       return
     }
     if (file.size > MAX_PORTRAITS_BYTES) {
-      alert('Файл слишком большой (максимум 2 МБ).')
+      alert(t('portraitTooBig'))
       return
     }
     const reader = new FileReader()
@@ -45,48 +47,41 @@ export default function CharacterEditor({ characterId, onBack }: Props) {
     reader.readAsDataURL(file)
   }
 
-  const statEntries = Object.entries(character.stats) as [
-    keyof Character['stats'],
-    number,
-  ][]
-
   return (
     <>
       <div className="top-bar">
-        <h1>{character.name || 'Новый герой'}</h1>
-        <div className="row" style={{ flexWrap: 'nowrap' }}>
-          <button className="btn" onClick={onBack}>
-            ← Персонажи
-          </button>
-        </div>
+        <h1>{character.name || t('newHero')}</h1>
+        <button className="btn" onClick={onBack}>
+          {t('backToMenu')}
+        </button>
       </div>
 
       <div className="tabs">
-        <button
-          className={`tab ${tab === 'sheet' ? 'active' : ''}`}
-          onClick={() => setTab('sheet')}
-        >
-          Лист героя
+        <button className={`tab ${tab === 'sheet' ? 'active' : ''}`} onClick={() => setTab('sheet')}>
+          {t('sheetTab')}
         </button>
         <button
           className={`tab ${tab === 'inventory' ? 'active' : ''}`}
           onClick={() => setTab('inventory')}
         >
-          Инвентарь
+          {t('inventoryTab')}
         </button>
       </div>
 
       {tab === 'sheet' ? (
         <SheetTab
           character={character}
-          statEntries={statEntries}
           onPatch={(patch) => patchCharacter(character.id, patch)}
           onPortrait={() => fileRef.current?.click()}
           fileRef={fileRef}
           onPortraitFile={setPortrait}
         />
       ) : (
-        <InventoryTab character={character} items={items} onPatch={(patch) => patchCharacter(character.id, patch)} />
+        <InventoryTab
+          character={character}
+          items={items}
+          onPatch={(patch) => patchCharacter(character.id, patch)}
+        />
       )}
     </>
   )
@@ -94,19 +89,20 @@ export default function CharacterEditor({ characterId, onBack }: Props) {
 
 function SheetTab({
   character,
-  statEntries,
   onPatch,
   onPortrait,
   fileRef,
   onPortraitFile,
 }: {
   character: Character
-  statEntries: [keyof Character['stats'], number][]
   onPatch: (patch: Partial<Character>) => void
   onPortrait: () => void
   fileRef: React.RefObject<HTMLInputElement>
   onPortraitFile: (f: File | null) => void
 }) {
+  const { t } = useI18n()
+  const statEntries = Object.entries(character.stats) as [keyof Character['stats'], number][]
+
   return (
     <div className="sheet-layout">
       <input
@@ -124,59 +120,61 @@ function SheetTab({
           {character.portrait ? (
             <img src={character.portrait} alt={character.name} />
           ) : (
-            <div className="portrait-empty">Нажми, чтобы вставить PNG-портрет</div>
+            <div className="portrait-empty">{t('portraitPlaceholder')}</div>
           )}
         </div>
-        <div className="level-badge">УР. {character.level}</div>
+        <div className="level-badge">{t('levelShort', { level: character.level })}</div>
       </div>
 
       <div className="panel sheet-panel">
         <div className="row">
           <div className="field">
-            <label>Имя</label>
+            <label>{t('fieldName')}</label>
             <input
               className="input"
               value={character.name}
               onChange={(e) => onPatch({ name: e.target.value })}
-              placeholder="Имя героя"
+              placeholder={t('fieldNamePlaceholder')}
             />
           </div>
         </div>
         <div className="row">
           <div className="field">
-            <label>Раса</label>
+            <label>{t('fieldRace')}</label>
             <input
               className="input"
               value={character.race}
               onChange={(e) => onPatch({ race: e.target.value })}
-              placeholder="Эльф, полурослик…"
+              placeholder={t('fieldRacePlaceholder')}
             />
           </div>
           <div className="field">
-            <label>Класс</label>
+            <label>{t('fieldClass')}</label>
             <input
               className="input"
               value={character.klass}
               onChange={(e) => onPatch({ klass: e.target.value })}
-              placeholder="Воин, плут…"
+              placeholder={t('fieldClassPlaceholder')}
             />
           </div>
           <div className="field" style={{ maxWidth: 110 }}>
-            <label>Уровень</label>
+            <label>{t('fieldLevel')}</label>
             <input
               className="input"
               type="number"
               min={1}
               max={20}
               value={character.level}
-              onChange={(e) => onPatch({ level: Math.max(1, Math.min(20, Number(e.target.value) || 1)) })}
+              onChange={(e) =>
+                onPatch({ level: Math.max(1, Math.min(20, Number(e.target.value) || 1)) })
+              }
             />
           </div>
         </div>
 
         <div className="row vitals">
           <div className="vital">
-            <span className="vital-label">Хиты</span>
+            <span className="vital-label">{t('hp')}</span>
             <input
               className="input"
               type="number"
@@ -191,14 +189,11 @@ function SheetTab({
               type="number"
               style={{ maxWidth: 80 }}
               value={character.hp.max}
-              onChange={(e) =>
-                onPatch({ hp: { ...character.hp, max: Number(e.target.value) || 1 } })
-              }
-              title="Максимум хитов"
+              onChange={(e) => onPatch({ hp: { ...character.hp, max: Number(e.target.value) || 1 } })}
             />
           </div>
           <div className="vital">
-            <span className="vital-label">КД</span>
+            <span className="vital-label">{t('ac')}</span>
             <input
               className="input"
               type="number"
@@ -207,7 +202,7 @@ function SheetTab({
             />
           </div>
           <div className="vital">
-            <span className="vital-label">Скорость</span>
+            <span className="vital-label">{t('speed')}</span>
             <input
               className="input"
               type="number"
@@ -216,7 +211,7 @@ function SheetTab({
             />
           </div>
           <div className="vital">
-            <span className="vital-label">Инициатива</span>
+            <span className="vital-label">{t('initiative')}</span>
             <input
               className="input"
               type="number"
@@ -226,11 +221,11 @@ function SheetTab({
           </div>
         </div>
 
-        <h3 className="section-title">Характеристики</h3>
+        <h3 className="section-title">{t('attributes')}</h3>
         <div className="stats-grid">
-          {statEntries.map(([key, val]) => (
+          {statEntries.map(([key, val], idx) => (
             <div key={key} className="stat-box">
-              <span className="stat-abbr">{STAT_LABEL[key]}</span>
+              <span className="stat-abbr">{t(STAT_KEYS[idx])}</span>
               <input
                 className="input stat-input"
                 type="number"
@@ -239,7 +234,10 @@ function SheetTab({
                 value={val}
                 onChange={(e) =>
                   onPatch({
-                    stats: { ...character.stats, [key]: Math.max(1, Math.min(30, Number(e.target.value) || 10)) },
+                    stats: {
+                      ...character.stats,
+                      [key]: Math.max(1, Math.min(30, Number(e.target.value) || 10)),
+                    },
                   })
                 }
               />
@@ -249,13 +247,13 @@ function SheetTab({
         </div>
 
         <div className="field" style={{ marginTop: 16 }}>
-          <label>Предыстория</label>
+          <label>{t('backstory')}</label>
           <textarea
             className="input"
             rows={4}
             value={character.backstory}
             onChange={(e) => onPatch({ backstory: e.target.value })}
-            placeholder="Откуда твой герой и что его ведёт к приключениям…"
+            placeholder={t('backstoryPlaceholder')}
           />
         </div>
       </div>
@@ -269,10 +267,11 @@ function InventoryTab({
   onPatch,
 }: {
   character: Character
-  items: import('../types').Item[]
+  items: Item[]
   onPatch: (patch: Partial<Character>) => void
 }) {
   const { upsertItem } = useApp()
+  const { t } = useI18n()
   const [creating, setCreating] = useState(false)
 
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items])
@@ -280,9 +279,9 @@ function InventoryTab({
   const limit = character.inventoryLimit
 
   const changeQty = (itemId: string, delta: number) => {
-    const inventory = character.inventory.map((e) =>
-      e.itemId === itemId ? { ...e, qty: Math.max(0, e.qty + delta) } : e,
-    ).filter((e) => e.qty > 0)
+    const inventory = character.inventory
+      .map((e) => (e.itemId === itemId ? { ...e, qty: Math.max(0, e.qty + delta) } : e))
+      .filter((e) => e.qty > 0)
     onPatch({ inventory })
   }
 
@@ -293,37 +292,37 @@ function InventoryTab({
       return
     }
     if (used >= limit) {
-      alert('Инвентарь полон — увеличь лимит на карточке инвентаря.')
+      alert(t('bagFull'))
       return
     }
     onPatch({ inventory: [...character.inventory, { itemId, qty: 1 }] })
   }
-
-  const createArtifact = () => setCreating(true)
-  const closeCreating = () => setCreating(false)
 
   return (
     <div className="panel">
       <div className="inv-header">
         <div>
           <h3 className="section-title" style={{ margin: 0 }}>
-            Сумка героя · {used}/{limit}
+            {t('bag', { used, limit })}
           </h3>
-          <p className="inv-hint">Лимит можно увеличить ниже</p>
+          <p className="inv-hint">{t('limitHint')}</p>
         </div>
         <div className="row" style={{ flexWrap: 'nowrap' }}>
           <button className="btn" onClick={() => onPatch({ inventoryLimit: limit + 10 })}>
-            +10 слотов
+            {t('expandLimit')}
           </button>
-          <button className="btn primary" onClick={createArtifact}>
-            + Создать артефакт
+          <button className="btn primary" onClick={() => setCreating(true)}>
+            {t('createArtifact')}
           </button>
         </div>
       </div>
 
       <div className="inv-bar">
         <div className="hp-bar inv-bar-track">
-          <div className="inv-fill" style={{ width: `${Math.min(100, (used / Math.max(1, limit)) * 100)}%` }} />
+          <div
+            className="inv-fill"
+            style={{ width: `${Math.min(100, (used / Math.max(1, limit)) * 100)}%` }}
+          />
         </div>
       </div>
 
@@ -336,29 +335,33 @@ function InventoryTab({
             e.target.value = ''
           }}
         >
-          <option value="">Добавить предмет в сумку…</option>
+          <option value="">{t('addItem')}</option>
           {items.map((i) => (
             <option key={i.id} value={i.id}>
-              {i.name} ({KIND_LABEL[i.kind]})
+              {i.name} (
+              {t(KIND_KEYS[['weapon', 'armor', 'potion', 'artifact', 'misc'].indexOf(i.kind)])}
+              )
             </option>
           ))}
         </select>
       </div>
 
       {character.inventory.length === 0 ? (
-        <p className="empty">Сумка пуста. Создай артефакт или добавь существующий предмет.</p>
+        <p className="empty">{t('bagEmpty')}</p>
       ) : (
         <ul className="inv-list">
           {character.inventory.map((entry) => {
             const item = byId.get(entry.itemId)
             if (!item) return null
+            const kindIdx = ['weapon', 'armor', 'potion', 'artifact', 'misc'].indexOf(item.kind)
+            const rarityIdx = ['common', 'uncommon', 'rare', 'very-rare', 'legendary'].indexOf(item.rarity)
             return (
               <li key={entry.itemId} className="inv-item">
                 <span className="inv-dot" style={{ background: RARITY_COLOR[item.rarity] }} />
                 <div className="inv-item-body">
                   <strong style={{ color: RARITY_COLOR[item.rarity] }}>{item.name}</strong>
                   <span className="inv-item-meta">
-                    {KIND_LABEL[item.kind]} · {RARITY_LABEL[item.rarity]}
+                    {t(KIND_KEYS[kindIdx])} · {t(RARITY_KEYS[rarityIdx])}
                     {item.properties.length > 0 ? ` · ${item.properties.join(', ')}` : ''}
                   </span>
                   {item.description && <p className="inv-item-desc">{item.description}</p>}
@@ -378,7 +381,13 @@ function InventoryTab({
         </ul>
       )}
 
-      {creating && <CreateItemModal onClose={closeCreating} onCreate={upsertItem} addToInventory={addItemToInventory} />}
+      {creating && (
+        <CreateItemModal
+          onClose={() => setCreating(false)}
+          onCreate={upsertItem}
+          addToInventory={addItemToInventory}
+        />
+      )}
     </div>
   )
 }
@@ -389,22 +398,26 @@ function CreateItemModal({
   addToInventory,
 }: {
   onClose: () => void
-  onCreate: (i: import('../types').Item) => void
+  onCreate: (i: Item) => void
   addToInventory: (itemId: string) => void
 }) {
+  const { t } = useI18n()
   const [name, setName] = useState('')
-  const [kind, setKind] = useState<import('../types').ItemKind>('artifact')
-  const [rarity, setRarity] = useState<import('../types').Rarity>('rare')
+  const [kind, setKind] = useState<ItemKind>('artifact')
+  const [rarity, setRarity] = useState<Rarity>('rare')
   const [weight, setWeight] = useState(1)
   const [description, setDescription] = useState('')
   const [properties, setProperties] = useState('')
 
+  const kindOptions: ItemKind[] = ['weapon', 'armor', 'potion', 'artifact', 'misc']
+  const rarityOptions: Rarity[] = ['common', 'uncommon', 'rare', 'very-rare', 'legendary']
+
   const submit = () => {
     if (!name.trim()) {
-      alert('Дай артефакту имя.')
+      alert(t('nameRequired'))
       return
     }
-    const item: import('../types').Item = {
+    const item: Item = {
       id: crypto.randomUUID(),
       name: name.trim(),
       kind,
@@ -425,62 +438,73 @@ function CreateItemModal({
   return (
     <div className="backdrop-modal" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>Новый артефакт</h3>
+        <h3>{t('newArtifact')}</h3>
         <div className="field">
-          <label>Название</label>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Клинок зари" />
+          <label>{t('artifactName')}</label>
+          <input
+            className="input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t('artifactNamePlaceholder')}
+          />
         </div>
         <div className="row">
           <div className="field">
-            <label>Тип</label>
-            <select className="select" value={kind} onChange={(e) => setKind(e.target.value as import('../types').ItemKind)}>
-              {Object.entries(KIND_LABEL).map(([k, label]) => (
+            <label>{t('kind')}</label>
+            <select className="select" value={kind} onChange={(e) => setKind(e.target.value as ItemKind)}>
+              {kindOptions.map((k, idx) => (
                 <option key={k} value={k}>
-                  {label}
+                  {t(KIND_KEYS[idx])}
                 </option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label>Редкость</label>
-            <select className="select" value={rarity} onChange={(e) => setRarity(e.target.value as import('../types').Rarity)}>
-              {Object.entries(RARITY_LABEL).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
+            <label>{t('rarity')}</label>
+            <select className="select" value={rarity} onChange={(e) => setRarity(e.target.value as Rarity)}>
+              {rarityOptions.map((r, idx) => (
+                <option key={r} value={r}>
+                  {t(RARITY_KEYS[idx])}
                 </option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label>Вес (фнт.)</label>
-            <input className="input" type="number" min={0} value={weight} onChange={(e) => setWeight(Number(e.target.value) || 0)} />
+            <label>{t('weight')}</label>
+            <input
+              className="input"
+              type="number"
+              min={0}
+              value={weight}
+              onChange={(e) => setWeight(Number(e.target.value) || 0)}
+            />
           </div>
         </div>
         <div className="field">
-          <label>Свойства (через запятую)</label>
+          <label>{t('properties')}</label>
           <input
             className="input"
             value={properties}
             onChange={(e) => setProperties(e.target.value)}
-            placeholder="Магический, Требует настройки, Лёгкий"
+            placeholder={t('propertiesPlaceholder')}
           />
         </div>
         <div className="field">
-          <label>Описание</label>
+          <label>{t('description')}</label>
           <textarea
             className="input"
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Что делает этот артефакт…"
+            placeholder={t('descriptionPlaceholder')}
           />
         </div>
         <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
           <button className="btn" onClick={onClose}>
-            Отмена
+            {t('cancel')}
           </button>
           <button className="btn primary" onClick={submit}>
-            Создать и положить в сумку
+            {t('createAndAdd')}
           </button>
         </div>
       </div>

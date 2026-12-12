@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../state/AppContext'
+import { useI18n, LANGS } from '../i18n'
 import { getSavedConfig, saveConfig, clearClient } from '../lib/supabase'
+import type { Lang } from '../i18n'
 
 interface Props {
   onBack: () => void
@@ -8,6 +10,7 @@ interface Props {
 
 export default function SettingsScreen({ onBack }: Props) {
   const { userEmail, signIn, signUp, signOut, refreshCloud, syncing } = useApp()
+  const { t, lang, setLang } = useI18n()
   const [url, setUrl] = useState('')
   const [anonKey, setAnonKey] = useState('')
   const [email, setEmail] = useState('')
@@ -26,7 +29,7 @@ export default function SettingsScreen({ onBack }: Props) {
 
   const applyConfig = () => {
     if (!url.trim() || !anonKey.trim()) {
-      setError('Заполни URL проекта и анонимный ключ.')
+      setError(t('errorFill'))
       return
     }
     saveConfig(url, anonKey)
@@ -49,20 +52,28 @@ export default function SettingsScreen({ onBack }: Props) {
   return (
     <>
       <div className="top-bar">
-        <h1>НАСТРОЙКИ</h1>
+        <h1>{t('settingsTitle')}</h1>
         <button className="btn" onClick={onBack}>
-          ← Меню
+          {t('backToMenu')}
         </button>
       </div>
 
       <div className="panel" style={{ marginBottom: 16 }}>
-        <h3 className="section-title">Синхронизация (Supabase)</h3>
-        <p className="inv-hint">
-          Создай бесплатный проект на supabase.com, выполни SQL из файла supabase/schema.sql, затем
-          вставь URL и anon-ключ из настроек проекта (Settings → API).
-        </p>
+        <h3 className="section-title">{t('languageSection')}</h3>
+        <select className="select" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+          {LANGS.map((l) => (
+            <option key={l.code} value={l.code}>
+              {l.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="panel" style={{ marginBottom: 16 }}>
+        <h3 className="section-title">{t('syncSection')}</h3>
+        <p className="inv-hint">{t('syncHint')}</p>
         <div className="field">
-          <label>URL проекта</label>
+          <label>{t('urlLabel')}</label>
           <input
             className="input"
             value={url}
@@ -71,7 +82,7 @@ export default function SettingsScreen({ onBack }: Props) {
           />
         </div>
         <div className="field">
-          <label>Anon / publishable key</label>
+          <label>{t('keyLabel')}</label>
           <input
             className="input"
             type="password"
@@ -83,49 +94,54 @@ export default function SettingsScreen({ onBack }: Props) {
         <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
           <div style={{ display: 'flex', gap: 12 }}>
             <button className="btn primary" onClick={applyConfig}>
-              Сохранить
+              {t('save')}
             </button>
             {userEmail && (
               <button className="btn" onClick={() => void refreshCloud()} disabled={syncing}>
-                {syncing ? 'Синхронизация…' : 'Синхронизировать сейчас'}
+                {syncing ? t('syncing') : t('syncNow')}
               </button>
             )}
           </div>
-          {saved && <span className="tag">Сохранено</span>}
+          {saved && <span className="tag">{t('saved')}</span>}
         </div>
       </div>
 
       <div className="panel">
-        <h3 className="section-title">Аккаунт</h3>
+        <h3 className="section-title">{t('accountSection')}</h3>
         {userEmail ? (
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span>Вы вошли как {userEmail}</span>
+            <span>{t('loggedInAs', { email: userEmail })}</span>
             <button className="btn danger" onClick={() => void signOut()}>
-              Выйти из аккаунта
+              {t('signOut')}
             </button>
           </div>
         ) : (
           <>
             <div className="field">
-              <label>Email</label>
-              <input className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@mail.com" />
+              <label>{t('email')}</label>
+              <input
+                className="input"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@mail.com"
+              />
             </div>
             <div className="field">
-              <label>Пароль</label>
+              <label>{t('password')}</label>
               <input
                 className="input"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Минимум 6 символов"
+                placeholder={t('passwordPlaceholder')}
               />
             </div>
             <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
               <button className="btn primary" onClick={() => void auth()}>
-                {isRegister ? 'Зарегистрироваться' : 'Войти'}
+                {isRegister ? t('signUp') : t('signIn')}
               </button>
               <button className="btn" onClick={() => setIsRegister((v) => !v)}>
-                {isRegister ? 'У меня уже есть аккаунт' : 'Создать новый аккаунт'}
+                {isRegister ? t('haveAccount') : t('newAccount')}
               </button>
             </div>
           </>

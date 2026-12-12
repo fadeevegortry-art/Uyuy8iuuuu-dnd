@@ -1,4 +1,5 @@
 import { useApp } from '../state/AppContext'
+import { useI18n, LANGS } from '../i18n'
 import type { Screen } from '../types'
 
 interface Props {
@@ -24,9 +25,10 @@ function MenuButton({
 
 export default function MainMenu({ onNavigate }: Props) {
   const { characters, items, session, userEmail } = useApp()
+  const { t, lang, setLang } = useI18n()
 
   const exit = () => {
-    if (confirm('Выйти из приложения? Несохранённые данные останутся на устройстве.')) {
+    if (confirm(t('exitConfirm'))) {
       window.close()
     }
   }
@@ -34,34 +36,47 @@ export default function MainMenu({ onNavigate }: Props) {
   return (
     <div className="menu-root">
       <div className="menu-crest">⚔</div>
-      <h1 className="menu-title">D&amp;D COMPANION</h1>
-      <p className="menu-subtitle">Логово твоих героев · в стиле Baldur's Gate 3</p>
+      <h1 className="menu-title">{t('appName')}</h1>
+      <p className="menu-subtitle">{t('tagline')}</p>
 
-      {userEmail && <p className="menu-account">Аккаунт: {userEmail}</p>}
+      {userEmail && <p className="menu-account">{t('accountLabel', { email: userEmail })}</p>}
 
       <nav className="menu-nav">
         <MenuButton
-          label="ПЕРСОНАЖИ"
-          hint={`Герои · ${characters.length}`}
+          label={t('menuCharacters')}
+          hint={t('hintCharacters', { count: characters.length })}
           onClick={() => onNavigate('characters')}
         />
         <MenuButton
-          label="ПРЕДМЕТЫ"
-          hint={`Артефакты · ${items.length}`}
+          label={t('menuItems')}
+          hint={t('hintItems', { count: items.length })}
           onClick={() => onNavigate('items')}
         />
         <MenuButton
-          label="СОВМЕСТНАЯ СЕССИЯ"
-          hint={session ? `Активна: ${session.code}` : 'Играть вместе'}
+          label={t('menuSession')}
+          hint={session ? t('hintSessionActive', { code: session.code }) : t('hintSessionIdle')}
           onClick={() => onNavigate('session')}
         />
         <MenuButton
-          label="НАСТРОЙКИ"
-          hint={userEmail ? 'Синхронизация' : 'Подключить облако'}
+          label={t('menuSettings')}
+          hint={userEmail ? t('hintSettingsSync') : t('hintSettingsCloud')}
           onClick={() => onNavigate('settings')}
         />
-        <MenuButton label="ВЫХОД" hint="Закрыть приложение" onClick={exit} />
+        <MenuButton label={t('menuExit')} hint={t('hintExit')} onClick={exit} />
       </nav>
+
+      <select
+        className="select lang-select"
+        value={lang}
+        onChange={(e) => setLang(e.target.value as (typeof LANGS)[number]['code'])}
+        aria-label={t('languageSection')}
+      >
+        {LANGS.map((l) => (
+          <option key={l.code} value={l.code}>
+            {l.label}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }

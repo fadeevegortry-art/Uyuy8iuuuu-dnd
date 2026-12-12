@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useApp, generateSessionCode } from '../state/AppContext'
-import { STAT_LABEL, statMod, modStr } from '../types'
-import type { Character } from '../types'
+import { useI18n, STAT_KEYS } from '../i18n'
+import { statMod, modStr } from '../types'
+import type { Character, Stats } from '../types'
 import { supabase } from '../lib/supabase'
 
 interface Props {
@@ -13,8 +14,8 @@ interface Props {
 export default function SessionScreen({ onBack, onEdit, active }: Props) {
   const { session, joinSession, leaveSession, characters, patchCharacter, cloudEnabled, userEmail } =
     useApp()
+  const { t } = useI18n()
   const [joinCode, setJoinCode] = useState('')
-  const [exportOpen, setExportOpen] = useState(false)
 
   const createSession = async () => {
     const code = generateSessionCode()
@@ -28,14 +29,14 @@ export default function SessionScreen({ onBack, onEdit, active }: Props) {
   const join = async () => {
     const code = joinCode.trim().toUpperCase()
     if (code.length !== 6) {
-      alert('Код сессии состоит из 6 символов.')
+      alert(t('codeLenAlert'))
       return
     }
     const sb = supabase()
     if (sb) {
       const { data } = await sb.from('sessions').select('code').eq('code', code).maybeSingle()
       if (!data) {
-        alert('Сессия с таким кодом не найдена. Проверь код или создай новую.')
+        alert(t('sessionNotFound'))
         return
       }
     }
@@ -46,13 +47,12 @@ export default function SessionScreen({ onBack, onEdit, active }: Props) {
     const payload = btoa(unescape(encodeURIComponent(JSON.stringify(c))))
     navigator.clipboard
       .writeText(payload)
-      .then(() => alert(`Код персонажа «${c.name}» скопирован в буфер обмена. Передай его на другое устройство.`))
-      .catch(() => setExportOpen(true))
-    if (!navigator.clipboard) setExportOpen(true)
+      .then(() => alert(t('transferCopied', { name: c.name })))
+      .catch(() => {})
   }
 
   const importCharacter = () => {
-    const code = prompt('Вставь код персонажа (из буфера обмена):')
+    const code = prompt(t('importPrompt'))
     if (!code) return
     try {
       const parsed = JSON.parse(decodeURIComponent(escape(atob(code.trim())))) as Character
@@ -71,9 +71,9 @@ export default function SessionScreen({ onBack, onEdit, active }: Props) {
         })
       }
       patchCharacter(parsed.id, parsed)
-      alert(`Персонаж «${parsed.name}» перенесён на это устройство!`)
+      alert(t('transferred', { name: parsed.name }))
     } catch {
-      alert('Неверный код персонажа.')
+      alert(t('invalidCode'))
     }
   }
 
@@ -82,96 +82,85 @@ export default function SessionScreen({ onBack, onEdit, active }: Props) {
   return (
     <>
       <div className="top-bar">
-        <h1>СОВМЕСТНАЯ СЕССИЯ</h1>
+        <h1>{t('sessionTitle')}</h1>
         <div className="row" style={{ flexWrap: 'nowrap' }}>
           <button className="btn" onClick={onBack}>
-            ← Меню
+            {t('backToMenu')}
           </button>
           {!session && (
             <button className="btn primary" onClick={createSession}>
-              Создать сессию
+              {t('createSession')}
             </button>
           )}
           {session && (
             <button className="btn danger" onClick={leaveSession}>
-              Покинуть сессию
+              {t('leaveSession')}
             </button>
           )}
         </div>
       </div>
 
-      {!cloudEnabled && (
-        <div className="panel notice">
-          Подключи Supabase в «Настройках», чтобы герои синхронизировались между устройствами в реальном
-          времени. Без облака работает перенос через код персонажа.
-        </div>
-      )}
+      {!cloudEnabled && <div className="panel notice">{t('cloudNotice')}</div>}
 
       {!session ? (
         <div className="panel">
-          <h3 className="section-title">Присоединиться к сессии</h3>
-          <p className="inv-hint">
-            Один игрок создаёт сессию и сообщает код остальным. Все участники редактируют одних и тех же
-            персонажей со своих устройств.
-          </p>
+          <h3 className="section-title">{t('joinTitle')}</h3>
+          <p className="inv-hint">{t('joinHint')}</p>
           <div className="row">
             <div className="field">
-              <label>Код сессии</label>
+              <label>{t('codeLabel')}</label>
               <input
                 className="input"
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                placeholder="Например, K7QM2P"
+                placeholder={t('codePlaceholder')}
                 maxLength={6}
               />
             </div>
             <button className="btn" style={{ alignSelf: 'flex-end', marginBottom: 14 }} onClick={join}>
-              Присоединиться
+              {t('joinBtn')}
             </button>
           </div>
         </div>
       ) : (
         <div className="panel">
           <div className="session-code-block">
-            <span className="session-code-label">Код сессии</span>
+            <span className="session-code-label">{t('codeLabel')}</span>
             <span className="session-code">{session.code}</span>
             <button
               className="btn small"
               onClick={() => {
                 navigator.clipboard?.writeText(session.code)
-                alert('Код скопирован — отправь его другим игрокам.')
+                alert(t('codeCopied'))
               }}
             >
-              Копировать
+              {t('copyCode')}
             </button>
           </div>
-          {userEmail && <p className="inv-hint">Облако активно: {userEmail}</p>}
+          {userEmail && <p className="inv-hint">{t('cloudActive', { email: userEmail })}</p>}
 
-          <h3 className="section-title">Герои сессии ({sessionCharacters.length})</h3>
+          <h3 className="section-title">{t('heroesCount', { count: sessionCharacters.length })}</h3>
           {sessionCharacters.length === 0 ? (
-            <p className="empty">
-              В сессии пока нет героев. Открой «Персонажи» и герои, созданные после входа в сессию,
-              попадут сюда автоматически.
-            </p>
+            <p className="empty">{t('heroesEmpty')}</p>
           ) : (
             <ul className="inv-list">
               {sessionCharacters.map((c) => (
                 <li key={c.id} className="inv-item">
                   <div className="inv-item-body">
-                    <strong>{c.name || 'Безымянный'}</strong>
+                    <strong>{c.name || t('unnamed')}</strong>
                     <span className="inv-item-meta">
-                      {c.race} · {c.klass} · ур. {c.level} ·{' '}
-                      {Object.entries(c.stats)
-                        .map(([k, v]) => `${STAT_LABEL[k as keyof typeof STAT_LABEL]} ${modStr(statMod(v))}`)
+                      {c.race} · {c.klass} · {t('levelShort', { level: c.level })} ·{' '}
+                      {(Object.keys(c.stats) as (keyof Stats)[])
+                        .map((k, idx) => `${t(STAT_KEYS[idx])} ${modStr(statMod(c.stats[k]))}`)
                         .join(' ')}
                     </span>
                   </div>
                   <div className="inv-qty">
                     <button className="btn small" onClick={() => onEdit(c.id)}>
-                      Редактировать
+                      {t('edit')}
                     </button>
                     <button className="btn small" onClick={() => exportCharacter(c)}>
-                      Передать
+                      {t('transfer')}
                     </button>
                   </div>
                 </li>
@@ -182,17 +171,12 @@ export default function SessionScreen({ onBack, onEdit, active }: Props) {
       )}
 
       <div className="panel" style={{ marginTop: 16 }}>
-        <h3 className="section-title">Перенос персонажа без облака</h3>
-        <p className="inv-hint">
-          «Передать» копирует код героя в буфер обмена — на другом устройстве вставь его через кнопку
-          ниже.
-        </p>
+        <h3 className="section-title">{t('transferTitle')}</h3>
+        <p className="inv-hint">{t('transferHint')}</p>
         <button className="btn" onClick={importCharacter}>
-          Импортировать персонажа по коду
+          {t('importBtn')}
         </button>
       </div>
-
-      {exportOpen && <div />}
     </>
   )
 }

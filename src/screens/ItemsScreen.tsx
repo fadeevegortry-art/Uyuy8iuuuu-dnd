@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useApp } from '../state/AppContext'
-import { KIND_LABEL, RARITY_LABEL, RARITY_COLOR, newId } from '../types'
+import { useI18n, KIND_KEYS, RARITY_KEYS } from '../i18n'
+import { RARITY_COLOR, newId } from '../types'
 import type { Item, ItemKind, Rarity } from '../types'
 
 interface Props {
@@ -9,28 +10,27 @@ interface Props {
 
 export default function ItemsScreen({ onBack }: Props) {
   const { items, upsertItem, deleteItem } = useApp()
+  const { t } = useI18n()
   const [creating, setCreating] = useState(false)
 
   return (
     <>
       <div className="top-bar">
-        <h1>ПРЕДМЕТЫ</h1>
+        <h1>{t('itemsTitle')}</h1>
         <div className="row" style={{ flexWrap: 'nowrap' }}>
           <button className="btn" onClick={onBack}>
-            ← Меню
+            {t('backToMenu')}
           </button>
           <button className="btn primary" onClick={() => setCreating(true)}>
-            + Создать артефакт
+            {t('createArtifact')}
           </button>
         </div>
       </div>
 
-      <p className="screen-hint">
-        Здесь хранится библиотека артефактов. Создавай собственные — они появятся в инвентаре любого героя.
-      </p>
+      <p className="screen-hint">{t('itemsHint')}</p>
 
       {items.length === 0 ? (
-        <div className="panel empty">Сокровищница пуста. Создай первый артефакт!</div>
+        <div className="panel empty">{t('itemsEmpty')}</div>
       ) : (
         <div className="grid-cards">
           {items.map((item) => (
@@ -39,17 +39,15 @@ export default function ItemsScreen({ onBack }: Props) {
         </div>
       )}
 
-      {creating && (
-        <CreateItemModal
-          onClose={() => setCreating(false)}
-          onCreate={(i) => upsertItem(i)}
-        />
-      )}
+      {creating && <CreateItemModal onClose={() => setCreating(false)} onCreate={(i) => upsertItem(i)} />}
     </>
   )
 }
 
 function ItemCard({ item, onDelete }: { item: Item; onDelete: () => void }) {
+  const { t } = useI18n()
+  const kindIdx = ['weapon', 'armor', 'potion', 'artifact', 'misc'].indexOf(item.kind)
+  const rarityIdx = ['common', 'uncommon', 'rare', 'very-rare', 'legendary'].indexOf(item.rarity)
   return (
     <div className="panel item-card">
       <div className="item-card-head">
@@ -57,18 +55,19 @@ function ItemCard({ item, onDelete }: { item: Item; onDelete: () => void }) {
         <h3 style={{ margin: 0, color: RARITY_COLOR[item.rarity] }}>{item.name}</h3>
       </div>
       <p className="item-card-meta">
-        {KIND_LABEL[item.kind]} · {RARITY_LABEL[item.rarity]} · {item.weight} фнт.
+        {t(KIND_KEYS[kindIdx])} · {t(RARITY_KEYS[rarityIdx])} · {item.weight}
       </p>
       {item.properties.length > 0 && <p className="item-card-props">{item.properties.join(' · ')}</p>}
       {item.description && <p className="item-card-desc">{item.description}</p>}
       <button className="btn small danger" onClick={onDelete}>
-        Удалить
+        {t('delete')}
       </button>
     </div>
   )
 }
 
 function CreateItemModal({ onClose, onCreate }: { onClose: () => void; onCreate: (i: Item) => void }) {
+  const { t } = useI18n()
   const [name, setName] = useState('')
   const [kind, setKind] = useState<ItemKind>('artifact')
   const [rarity, setRarity] = useState<Rarity>('rare')
@@ -76,9 +75,12 @@ function CreateItemModal({ onClose, onCreate }: { onClose: () => void; onCreate:
   const [description, setDescription] = useState('')
   const [properties, setProperties] = useState('')
 
+  const kindOptions: ItemKind[] = ['weapon', 'armor', 'potion', 'artifact', 'misc']
+  const rarityOptions: Rarity[] = ['common', 'uncommon', 'rare', 'very-rare', 'legendary']
+
   const submit = () => {
     if (!name.trim()) {
-      alert('Дай артефакту имя.')
+      alert(t('nameRequired'))
       return
     }
     const item: Item = {
@@ -101,61 +103,73 @@ function CreateItemModal({ onClose, onCreate }: { onClose: () => void; onCreate:
   return (
     <div className="backdrop-modal" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>Новый артефакт</h3>
+        <h3>{t('newArtifact')}</h3>
         <div className="field">
-          <label>Название</label>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Плащ теней" />
+          <label>{t('artifactName')}</label>
+          <input
+            className="input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t('artifactNamePlaceholder')}
+          />
         </div>
         <div className="row">
           <div className="field">
-            <label>Тип</label>
+            <label>{t('kind')}</label>
             <select className="select" value={kind} onChange={(e) => setKind(e.target.value as ItemKind)}>
-              {Object.entries(KIND_LABEL).map(([k, label]) => (
+              {kindOptions.map((k, idx) => (
                 <option key={k} value={k}>
-                  {label}
+                  {t(KIND_KEYS[idx])}
                 </option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label>Редкость</label>
+            <label>{t('rarity')}</label>
             <select className="select" value={rarity} onChange={(e) => setRarity(e.target.value as Rarity)}>
-              {Object.entries(RARITY_LABEL).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
+              {rarityOptions.map((r, idx) => (
+                <option key={r} value={r}>
+                  {t(RARITY_KEYS[idx])}
                 </option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label>Вес (фнт.)</label>
-            <input className="input" type="number" min={0} value={weight} onChange={(e) => setWeight(Number(e.target.value) || 0)} />
+            <label>{t('weight')}</label>
+            <input
+              className="input"
+              type="number"
+              min={0}
+              value={weight}
+              onChange={(e) => setWeight(Number(e.target.value) || 0)}
+            />
           </div>
         </div>
         <div className="field">
-          <label>Свойства (через запятую)</label>
+          <label>{t('properties')}</label>
           <input
             className="input"
             value={properties}
             onChange={(e) => setProperties(e.target.value)}
-            placeholder="Магический, Лёгкий"
+            placeholder={t('propertiesPlaceholder')}
           />
         </div>
         <div className="field">
-          <label>Описание</label>
+          <label>{t('description')}</label>
           <textarea
             className="input"
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
+            placeholder={t('descriptionPlaceholder')}
           />
         </div>
         <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
           <button className="btn" onClick={onClose}>
-            Отмена
+            {t('cancel')}
           </button>
           <button className="btn primary" onClick={submit}>
-            Создать
+            {t('create')}
           </button>
         </div>
       </div>
