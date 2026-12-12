@@ -112,8 +112,11 @@ export function RollDiceModal({ item, onClose }: { item: Item; onClose: () => vo
         <h3>{item.name}</h3>
         <p className="inv-hint">{t('rollHint')}</p>
 
-        <div className="dice-expr-row">
-          {exprs.map((e) => (
+        {exprs.length === 0 ? (
+          <p className="empty" style={{ padding: '12px 0' }}>{t('noDiceHint')}</p>
+        ) : (
+          <div className="dice-expr-row">
+            {exprs.map((e) => (
             <button
               key={e.expr}
               className={`btn dice-expr-btn ${activeExpr?.expr === e.expr ? 'active' : ''}`}
@@ -123,12 +126,13 @@ export function RollDiceModal({ item, onClose }: { item: Item; onClose: () => vo
               🎲 {e.expr}
             </button>
           ))}
-          {item.damage && activeExpr?.expr === parseDice(item.damage)[0]?.expr && (
-            <span className="dice-damage-tag">
-              {t('damage')}: {item.damage}
-            </span>
-          )}
-        </div>
+            {item.damage && activeExpr?.expr === parseDice(item.damage)[0]?.expr && (
+              <span className="dice-damage-tag">
+                {t('damage')}: {item.damage}
+              </span>
+            )}
+          </div>
+        )}
 
         {activeExpr && (
           <div className="dice-results">

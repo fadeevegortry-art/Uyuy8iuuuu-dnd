@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useApp } from '../state/AppContext'
 import { useI18n, STAT_KEYS, RARITY_KEYS, KIND_KEYS } from '../i18n'
-import { RollDiceModal, itemDice } from '../components/RollDiceModal'
+import { RollDiceModal } from '../components/RollDiceModal'
 import { ItemFormModal } from '../components/ItemFormModal'
 import { statMod, modStr, RARITY_COLOR } from '../types'
 import type { Character, Item, ItemKind, Rarity } from '../types'
@@ -360,15 +360,14 @@ function InventoryTab({
             const kindIdx = ['weapon', 'armor', 'potion', 'artifact', 'misc'].indexOf(item.kind)
             const rarityIdx = ['common', 'uncommon', 'rare', 'very-rare', 'legendary'].indexOf(item.rarity)
             const color = item.color ?? RARITY_COLOR[item.rarity]
-            const dice = itemDice(item)
             return (
-              <li key={entry.itemId} className={`inv-item ${dice.length ? 'rollable' : ''}`}>
+              <li key={entry.itemId} className="inv-item rollable">
                 <span className="inv-dot" style={{ background: color }} />
-                <div className="inv-item-body" onClick={() => dice.length && setRollItem(item)}>
+                <div className="inv-item-body" onClick={() => setRollItem(item)}>
                   <strong style={{ color }}>
                     {item.name}
                     {item.damage && <span className="damage-badge">⚔ {item.damage}</span>}
-                    {dice.length > 0 && <span className="roll-hint">🎲</span>}
+                    <span className="roll-hint">🎲</span>
                   </strong>
                   <span className="inv-item-meta">
                     {t(KIND_KEYS[kindIdx])} · {t(RARITY_KEYS[rarityIdx])}

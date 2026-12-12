@@ -3,7 +3,7 @@ import { useApp } from '../state/AppContext'
 import { useI18n, KIND_KEYS, RARITY_KEYS } from '../i18n'
 import { RARITY_COLOR } from '../types'
 import type { Item } from '../types'
-import { RollDiceModal, itemDice } from '../components/RollDiceModal'
+import { RollDiceModal } from '../components/RollDiceModal'
 import { ItemFormModal } from '../components/ItemFormModal'
 
 interface Props {
@@ -43,7 +43,7 @@ export default function ItemsScreen({ onBack }: Props) {
               item={item}
               onDelete={() => deleteItem(item.id)}
               onEdit={() => setEditing(item)}
-              onRoll={() => itemDice(item).length && setRollItem(item)}
+              onRoll={() => setRollItem(item)}
             />
           ))}
         </div>
@@ -92,7 +92,7 @@ function ItemCard({
         <span className="inv-dot" style={{ background: color }} />
         <h3 style={{ margin: 0, color: color }}>{item.name}</h3>
         {item.damage && <span className="damage-badge">⚔ {item.damage}</span>}
-        {itemDice(item).length > 0 && <span className="roll-hint">🎲</span>}
+        <span className="roll-hint">🎲</span>
       </div>
       <p className="item-card-meta">
         {t(KIND_KEYS[kindIdx])} · {t(RARITY_KEYS[rarityIdx])} · {item.weight}
