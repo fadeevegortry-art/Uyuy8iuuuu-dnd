@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useApp } from '../state/AppContext'
 import { useI18n, STAT_KEYS, RARITY_KEYS, KIND_KEYS } from '../i18n'
 import { RollDiceModal, itemDice } from '../components/RollDiceModal'
+import { ItemFormModal } from '../components/ItemFormModal'
 import { statMod, modStr, RARITY_COLOR } from '../types'
 import type { Character, Item, ItemKind, Rarity } from '../types'
 
@@ -274,6 +275,7 @@ function InventoryTab({
   const { upsertItem } = useApp()
   const { t } = useI18n()
   const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<Item | null>(null)
   const [rollItem, setRollItem] = useState<Item | null>(null)
 
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items])
@@ -375,6 +377,9 @@ function InventoryTab({
                   {item.description && <p className="inv-item-desc">{item.description}</p>}
                 </div>
                 <div className="inv-qty">
+                  <button className="btn small" onClick={() => setEditing(item)} title={t('editArtifact')}>
+                    ✎
+                  </button>
                   <button className="btn small" onClick={() => changeQty(entry.itemId, -1)}>
                     −
                   </button>
@@ -390,159 +395,24 @@ function InventoryTab({
       )}
 
       {creating && (
-        <CreateItemModal
+        <ItemFormModal
+          submitLabel={t('createAndAdd')}
           onClose={() => setCreating(false)}
-          onCreate={upsertItem}
-          addToInventory={addItemToInventory}
+          onSave={upsertItem}
+          afterCreate={(i) => addItemToInventory(i.id)}
+        />
+      )}
+
+      {editing && (
+        <ItemFormModal
+          initial={editing}
+          submitLabel={t('saveChanges')}
+          onClose={() => setEditing(null)}
+          onSave={upsertItem}
         />
       )}
 
       {rollItem && <RollDiceModal item={rollItem} onClose={() => setRollItem(null)} />}
-    </div>
-  )
-}
-
-function CreateItemModal({
-  onClose,
-  onCreate,
-  addToInventory,
-}: {
-  onClose: () => void
-  onCreate: (i: Item) => void
-  addToInventory: (itemId: string) => void
-}) {
-  const { t } = useI18n()
-  const [name, setName] = useState('')
-  const [kind, setKind] = useState<ItemKind>('artifact')
-  const [rarity, setRarity] = useState<Rarity>('rare')
-  const [weight, setWeight] = useState(1)
-  const [description, setDescription] = useState('')
-  const [properties, setProperties] = useState('')
-  const [damage, setDamage] = useState('')
-  const [color, setColor] = useState<string | null>(null)
-
-  const kindOptions: ItemKind[] = ['weapon', 'armor', 'potion', 'artifact', 'misc']
-  const rarityOptions: Rarity[] = ['common', 'uncommon', 'rare', 'very-rare', 'legendary']
-
-  const submit = () => {
-    if (!name.trim()) {
-      alert(t('nameRequired'))
-      return
-    }
-    const item: Item = {
-      id: crypto.randomUUID(),
-      name: name.trim(),
-      kind,
-      rarity,
-      weight,
-      damage: damage.trim() || undefined,
-      color: color ?? undefined,
-      description: description.trim(),
-      properties: properties
-        .split(',')
-        .map((p) => p.trim())
-        .filter(Boolean),
-      createdAt: Date.now(),
-    }
-    onCreate(item)
-    addToInventory(item.id)
-    onClose()
-  }
-
-  return (
-    <div className="backdrop-modal" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>{t('newArtifact')}</h3>
-        <div className="field">
-          <label>{t('artifactName')}</label>
-          <input
-            className="input"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t('artifactNamePlaceholder')}
-          />
-        </div>
-        <div className="row">
-          <div className="field">
-            <label>{t('kind')}</label>
-            <select className="select" value={kind} onChange={(e) => setKind(e.target.value as ItemKind)}>
-              {kindOptions.map((k, idx) => (
-                <option key={k} value={k}>
-                  {t(KIND_KEYS[idx])}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label>{t('rarity')}</label>
-            <select className="select" value={rarity} onChange={(e) => setRarity(e.target.value as Rarity)}>
-              {rarityOptions.map((r, idx) => (
-                <option key={r} value={r}>
-                  {t(RARITY_KEYS[idx])}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label>{t('weight')}</label>
-            <input
-              className="input"
-              type="number"
-              min={0}
-              value={weight}
-              onChange={(e) => setWeight(Number(e.target.value) || 0)}
-            />
-          </div>
-        </div>
-        <div className="row">
-          <div className="field">
-            <label>{t('damage')}</label>
-            <input
-              className="input"
-              value={damage}
-              onChange={(e) => setDamage(e.target.value.toUpperCase())}
-              placeholder={t('damageHint')}
-            />
-          </div>
-          <div className="field" style={{ maxWidth: 110 }}>
-            <label>{t('colorLabel')}</label>
-            <input
-              className="color-input"
-              type="color"
-              value={color ?? RARITY_COLOR[rarity]}
-              onChange={(e) => setColor(e.target.value)}
-            />
-          </div>
-        </div>
-        <div className="field">
-          <label>{t('properties')}</label>
-          <input
-            className="input"
-            value={properties}
-            onChange={(e) => setProperties(e.target.value)}
-            placeholder={t('propertiesPlaceholder')}
-          />
-        </div>
-        <div className="field">
-          <label>{t('description')}</label>
-          <textarea
-            className="input"
-            rows={3}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder={t('descriptionPlaceholder')}
-          />
-        </div>
-        <p className="inv-hint">{t('damageHint')}</p>
-        <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
-          <button className="btn" onClick={onClose}>
-            {t('cancel')}
-          </button>
-          <button className="btn primary" onClick={submit}>
-            {t('createAndAdd')}
-          </button>
-        </div>
-      </div>
     </div>
   )
 }

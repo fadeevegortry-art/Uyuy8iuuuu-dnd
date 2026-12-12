@@ -8,6 +8,8 @@ export interface DiceExpr {
   s: number
 }
 
+export const ALLOWED_DICE = [4, 6, 8, 10, 12, 20, 100]
+
 const DICE_RE = /(\d{1,3})\s*[dдД]\s*(\d{1,4})/g
 
 export function parseDice(text: string): DiceExpr[] {
@@ -15,7 +17,8 @@ export function parseDice(text: string): DiceExpr[] {
   const seen = new Set<string>()
   for (const match of text.matchAll(DICE_RE)) {
     const n = Math.max(1, Math.min(100, Number(match[1]) || 1))
-    const s = Math.max(2, Math.min(1000, Number(match[2]) || 6))
+    const s = Number(match[2]) || 0
+    if (!ALLOWED_DICE.includes(s)) continue
     const expr = `${n}D${s}`
     if (!seen.has(expr)) {
       seen.add(expr)
@@ -43,6 +46,43 @@ function rollOnce(sides: number): number {
   return Math.floor(Math.random() * sides) + 1
 }
 
+function DiceCube({
+  value,
+  rolling,
+  color,
+}: {
+  value: number
+  rolling: boolean
+  color?: string
+}) {
+  const border = color ?? 'var(--border-gold)'
+  const faceStyle = { borderColor: border, color: color ?? 'var(--gold-bright)' }
+  return (
+    <div className="die3d-wrap">
+      <div className={`die3d ${rolling ? 'rolling' : ''}`}>
+        <div className="face front" style={faceStyle}>
+          {value}
+        </div>
+        <div className="face back" style={faceStyle}>
+          {value}
+        </div>
+        <div className="face right" style={faceStyle}>
+          ⚀
+        </div>
+        <div className="face left" style={faceStyle}>
+          ⚁
+        </div>
+        <div className="face top" style={faceStyle}>
+          ⚂
+        </div>
+        <div className="face bottom" style={faceStyle}>
+          ⚃
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function RollDiceModal({ item, onClose }: { item: Item; onClose: () => void }) {
   const { t } = useI18n()
   const exprs = itemDice(item)
@@ -60,7 +100,7 @@ export function RollDiceModal({ item, onClose }: { item: Item; onClose: () => vo
       clearInterval(interval)
       setResults(Array.from({ length: e.n }, () => rollOnce(e.s)))
       setRolling(false)
-    }, 500)
+    }, 600)
   }
 
   const total = results.reduce((a, b) => a + b, 0)
@@ -84,18 +124,20 @@ export function RollDiceModal({ item, onClose }: { item: Item; onClose: () => vo
             </button>
           ))}
           {item.damage && activeExpr?.expr === parseDice(item.damage)[0]?.expr && (
-            <span className="dice-damage-tag">{t('damage')}: {item.damage}</span>
+            <span className="dice-damage-tag">
+              {t('damage')}: {item.damage}
+            </span>
           )}
         </div>
 
         {activeExpr && (
           <div className="dice-results">
-            <h4>{t('diceTitle')} · {activeExpr.expr}</h4>
-            <div className={`dice-list ${rolling ? 'rolling' : ''}`}>
+            <h4>
+              {t('diceTitle')} · {activeExpr.expr}
+            </h4>
+            <div className="dice-list">
               {results.map((r, i) => (
-                <span key={i} className="die" style={accent ? { borderColor: accent } : undefined}>
-                  {r}
-                </span>
+                <DiceCube key={i} value={r} rolling={rolling} color={accent} />
               ))}
             </div>
             <p className="dice-total">
