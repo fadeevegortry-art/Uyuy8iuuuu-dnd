@@ -9,6 +9,8 @@ export interface Item {
   weight: number
   description: string
   properties: string[]
+  damage?: string
+  color?: string
   icon?: string
   createdAt: number
 }
@@ -59,37 +61,12 @@ export type Screen =
   | 'session'
   | 'settings'
 
-export const RARITY_LABEL: Record<Rarity, string> = {
-  common: 'Обычный',
-  uncommon: 'Необычный',
-  rare: 'Редкий',
-  'very-rare': 'Очень редкий',
-  legendary: 'Легендарный',
-}
-
-export const KIND_LABEL: Record<ItemKind, string> = {
-  weapon: 'Оружие',
-  armor: 'Броня',
-  potion: 'Зелье',
-  artifact: 'Артефакт',
-  misc: 'Разное',
-}
-
 export const RARITY_COLOR: Record<Rarity, string> = {
   common: '#b8b0a0',
   uncommon: '#5fa843',
   rare: '#4a90d9',
   'very-rare': '#a05ad9',
   legendary: '#e0913a',
-}
-
-export const STAT_LABEL: Record<keyof Stats, string> = {
-  str: 'СИЛ',
-  dex: 'ЛОВ',
-  con: 'ТЕЛ',
-  int: 'ИНТ',
-  wis: 'МДР',
-  cha: 'ХАР',
 }
 
 export function statMod(score: number): number {

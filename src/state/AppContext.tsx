@@ -10,6 +10,7 @@ import {
 } from 'react'
 import type { Character, Item, SessionInfo } from '../types'
 import { supabase, getSavedConfig } from '../lib/supabase'
+import { useI18n } from '../i18n'
 import {
   loadLocalCharacters,
   saveLocalCharacters,
@@ -58,6 +59,7 @@ function mergeCharacters(local: Character[], remote: Character[]): Character[] {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const { t } = useI18n()
   const [characters, setCharacters] = useState<Character[]>(() => loadLocalCharacters())
   const [items, setItems] = useState<Item[]>(() => loadLocalItems())
   const [session, setSession] = useState<SessionInfo | null>(() => loadLocalSession())
@@ -198,24 +200,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     async (email: string, password: string) => {
       const sb = supabase()
-      if (!sb) throw new Error('Supabase не настроен')
+      if (!sb) throw new Error(t('supabaseNotConfigured'))
       const { error } = await sb.auth.signInWithPassword({ email, password })
       if (error) throw error
       setUserEmail(email)
       await refreshCloud()
     },
-    [refreshCloud],
+    [refreshCloud, t],
   )
 
   const signUp = useCallback(
     async (email: string, password: string) => {
       const sb = supabase()
-      if (!sb) throw new Error('Supabase не настроен')
+      if (!sb) throw new Error(t('supabaseNotConfigured'))
       const { error } = await sb.auth.signUp({ email, password })
       if (error) throw error
       setUserEmail(email)
     },
-    [],
+    [t],
   )
 
   const signOut = useCallback(async () => {
