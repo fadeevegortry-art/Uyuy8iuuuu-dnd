@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useI18n, KIND_KEYS, RARITY_KEYS } from '../i18n'
 import { RARITY_COLOR, newId } from '../types'
 import type { Item, ItemKind, Rarity } from '../types'
-import { ALLOWED_DICE, parseDice } from './RollDiceModal'
+import { ALLOWED_DICE, isValidExpression } from '../lib/diceEngine'
 
 interface Props {
   initial?: Item | null
@@ -25,13 +25,15 @@ export function ItemFormModal({ initial, submitLabel, onClose, onSave, afterCrea
   const [properties, setProperties] = useState((initial?.properties ?? []).join(', '))
   const [color, setColor] = useState<string | null>(initial?.color ?? null)
 
-  const parsedDamage = initial?.damage ? parseDice(initial.damage)[0] : undefined
-  const [damageCount, setDamageCount] = useState(parsedDamage ? parsedDamage.n : 0)
-  const [dieSides, setDieSides] = useState(parsedDamage ? parsedDamage.s : 6)
+  const [damage, setDamage] = useState(initial?.damage ?? '')
 
   const submit = () => {
     if (!name.trim()) {
       alert(t('nameRequired'))
+      return
+    }
+    if (damage.trim() && !isValidExpression(damage.trim())) {
+      alert(t('invalidDamage'))
       return
     }
     const item: Item = {
@@ -40,7 +42,7 @@ export function ItemFormModal({ initial, submitLabel, onClose, onSave, afterCrea
       kind,
       rarity,
       weight,
-      damage: damageCount > 0 ? `${damageCount}D${dieSides}` : undefined,
+      damage: damage.trim() || undefined,
       color: color ?? undefined,
       description: description.trim(),
       properties: properties
@@ -101,31 +103,13 @@ export function ItemFormModal({ initial, submitLabel, onClose, onSave, afterCrea
         </div>
         <div className="row">
           <div className="field">
-            <label>{t('damageCount')}</label>
+            <label>{t('damage')}</label>
             <input
               className="input"
-              type="number"
-              min={0}
-              max={100}
-              value={damageCount}
-              onChange={(e) => setDamageCount(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+              value={damage}
+              onChange={(e) => setDamage(e.target.value.toUpperCase())}
+              placeholder={t('damageExprPlaceholder')}
             />
-          </div>
-          <div className="field">
-            <label>{t('dieType')}</label>
-            <select
-              className="select"
-              value={dieSides}
-              disabled={damageCount === 0}
-              onChange={(e) => setDieSides(Number(e.target.value))}
-            >
-              {ALLOWED_DICE.map((d) => (
-                <option key={d} value={d}>
-                  D{d}
-                </option>
-              ))}
-            </select>
-            {damageCount === 0 && <span className="inv-hint">{t('noDamage')}</span>}
           </div>
           <div className="field" style={{ maxWidth: 110 }}>
             <label>{t('colorLabel')}</label>
@@ -137,9 +121,28 @@ export function ItemFormModal({ initial, submitLabel, onClose, onSave, afterCrea
             />
           </div>
         </div>
-        {damageCount > 0 && (
+        <div className="field">
+          <label>{t('quickAdd')}</label>
+          <div className="quick-add-row">
+            {[...ALLOWED_DICE.map((d) => `D${d}`), '+', '-', '*', '/', '(', ')'].map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                className="btn small quick-chip"
+                onClick={() => setDamage((prev) => (prev + chip).replace(/\s+/g, ''))}
+              >
+                {chip}
+              </button>
+            ))}
+            <button type="button" className="btn small danger quick-chip" onClick={() => setDamage('')}>
+              ⌫
+            </button>
+          </div>
+        </div>
+        {damage.trim() && (
           <p className="damage-preview">
-            ⚔ {damageCount}D{dieSides}
+            ⚔ {damage.trim()}
+            {isValidExpression(damage.trim()) ? ' ✓' : ' ✗'}
           </p>
         )}
         <div className="field">

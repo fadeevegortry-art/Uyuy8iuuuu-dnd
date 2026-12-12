@@ -676,3 +676,33 @@
   from { transform: rotateX(0deg) rotateY(0deg); }
   to { transform: rotateX(360deg) rotateY(360deg); }
 }
+
+.quick-add-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.quick-chip {
+  min-width: 40px;
+}
+
+.dice-group {
+  margin-bottom: 8px;
+}
+
+.dice-group-label {
+  display: inline-block;
+  margin-bottom: 2px;
+  color: var(--text-dim);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+}
+
+.dice-breakdown {
+  margin: 8px 0 0;
+  color: var(--text-dim);
+  font-size: 13px;
+  font-style: italic;
+  word-break: break-all;
+}
