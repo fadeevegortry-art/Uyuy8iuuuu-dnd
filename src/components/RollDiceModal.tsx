@@ -8,7 +8,7 @@ export interface DiceExpr {
   s: number
 }
 
-export const ALLOWED_DICE = [4, 6, 8, 10, 12, 20, 100]
+export const ALLOWED_DICE = [2, 4, 6, 8, 10, 12, 20, 100]
 
 const DICE_RE = /(\d{1,3})\s*[dдД]\s*(\d{1,4})/g
 
