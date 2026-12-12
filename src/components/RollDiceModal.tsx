@@ -10,7 +10,7 @@ export interface DiceExpr {
 
 export const ALLOWED_DICE = [2, 4, 6, 8, 10, 12, 20, 100]
 
-const DICE_RE = /(\d{1,3})\s*[dдД]\s*(\d{1,4})/g
+const DICE_RE = /(\d{1,3})\s*[dDдД]\s*(\d{1,4})/g
 
 export function parseDice(text: string): DiceExpr[] {
   const found: DiceExpr[] = []
