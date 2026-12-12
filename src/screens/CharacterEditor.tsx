@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useApp } from '../state/AppContext'
 import { useI18n, STAT_KEYS, RARITY_KEYS, KIND_KEYS } from '../i18n'
+import { RollDiceModal, itemDice } from '../components/RollDiceModal'
 import { statMod, modStr, RARITY_COLOR } from '../types'
 import type { Character, Item, ItemKind, Rarity } from '../types'
 
@@ -273,6 +274,7 @@ function InventoryTab({
   const { upsertItem } = useApp()
   const { t } = useI18n()
   const [creating, setCreating] = useState(false)
+  const [rollItem, setRollItem] = useState<Item | null>(null)
 
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items])
   const used = character.inventory.reduce((acc, e) => acc + e.qty, 0)
@@ -355,11 +357,17 @@ function InventoryTab({
             if (!item) return null
             const kindIdx = ['weapon', 'armor', 'potion', 'artifact', 'misc'].indexOf(item.kind)
             const rarityIdx = ['common', 'uncommon', 'rare', 'very-rare', 'legendary'].indexOf(item.rarity)
+            const color = item.color ?? RARITY_COLOR[item.rarity]
+            const dice = itemDice(item)
             return (
-              <li key={entry.itemId} className="inv-item">
-                <span className="inv-dot" style={{ background: RARITY_COLOR[item.rarity] }} />
-                <div className="inv-item-body">
-                  <strong style={{ color: RARITY_COLOR[item.rarity] }}>{item.name}</strong>
+              <li key={entry.itemId} className={`inv-item ${dice.length ? 'rollable' : ''}`}>
+                <span className="inv-dot" style={{ background: color }} />
+                <div className="inv-item-body" onClick={() => dice.length && setRollItem(item)}>
+                  <strong style={{ color }}>
+                    {item.name}
+                    {item.damage && <span className="damage-badge">⚔ {item.damage}</span>}
+                    {dice.length > 0 && <span className="roll-hint">🎲</span>}
+                  </strong>
                   <span className="inv-item-meta">
                     {t(KIND_KEYS[kindIdx])} · {t(RARITY_KEYS[rarityIdx])}
                     {item.properties.length > 0 ? ` · ${item.properties.join(', ')}` : ''}
@@ -388,6 +396,8 @@ function InventoryTab({
           addToInventory={addItemToInventory}
         />
       )}
+
+      {rollItem && <RollDiceModal item={rollItem} onClose={() => setRollItem(null)} />}
     </div>
   )
 }
@@ -408,6 +418,8 @@ function CreateItemModal({
   const [weight, setWeight] = useState(1)
   const [description, setDescription] = useState('')
   const [properties, setProperties] = useState('')
+  const [damage, setDamage] = useState('')
+  const [color, setColor] = useState<string | null>(null)
 
   const kindOptions: ItemKind[] = ['weapon', 'armor', 'potion', 'artifact', 'misc']
   const rarityOptions: Rarity[] = ['common', 'uncommon', 'rare', 'very-rare', 'legendary']
@@ -423,6 +435,8 @@ function CreateItemModal({
       kind,
       rarity,
       weight,
+      damage: damage.trim() || undefined,
+      color: color ?? undefined,
       description: description.trim(),
       properties: properties
         .split(',')
@@ -480,6 +494,26 @@ function CreateItemModal({
             />
           </div>
         </div>
+        <div className="row">
+          <div className="field">
+            <label>{t('damage')}</label>
+            <input
+              className="input"
+              value={damage}
+              onChange={(e) => setDamage(e.target.value.toUpperCase())}
+              placeholder={t('damageHint')}
+            />
+          </div>
+          <div className="field" style={{ maxWidth: 110 }}>
+            <label>{t('colorLabel')}</label>
+            <input
+              className="color-input"
+              type="color"
+              value={color ?? RARITY_COLOR[rarity]}
+              onChange={(e) => setColor(e.target.value)}
+            />
+          </div>
+        </div>
         <div className="field">
           <label>{t('properties')}</label>
           <input
@@ -499,6 +533,7 @@ function CreateItemModal({
             placeholder={t('descriptionPlaceholder')}
           />
         </div>
+        <p className="inv-hint">{t('damageHint')}</p>
         <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
           <button className="btn" onClick={onClose}>
             {t('cancel')}

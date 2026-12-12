@@ -3,6 +3,7 @@ import { useApp } from '../state/AppContext'
 import { useI18n, KIND_KEYS, RARITY_KEYS } from '../i18n'
 import { RARITY_COLOR, newId } from '../types'
 import type { Item, ItemKind, Rarity } from '../types'
+import { RollDiceModal, itemDice } from '../components/RollDiceModal'
 
 interface Props {
   onBack: () => void
@@ -12,6 +13,7 @@ export default function ItemsScreen({ onBack }: Props) {
   const { items, upsertItem, deleteItem } = useApp()
   const { t } = useI18n()
   const [creating, setCreating] = useState(false)
+  const [rollItem, setRollItem] = useState<Item | null>(null)
 
   return (
     <>
@@ -34,25 +36,43 @@ export default function ItemsScreen({ onBack }: Props) {
       ) : (
         <div className="grid-cards">
           {items.map((item) => (
-            <ItemCard key={item.id} item={item} onDelete={() => deleteItem(item.id)} />
+            <ItemCard
+              key={item.id}
+              item={item}
+              onDelete={() => deleteItem(item.id)}
+              onRoll={() => itemDice(item).length && setRollItem(item)}
+            />
           ))}
         </div>
       )}
 
       {creating && <CreateItemModal onClose={() => setCreating(false)} onCreate={(i) => upsertItem(i)} />}
+
+      {rollItem && <RollDiceModal item={rollItem} onClose={() => setRollItem(null)} />}
     </>
   )
 }
 
-function ItemCard({ item, onDelete }: { item: Item; onDelete: () => void }) {
+function ItemCard({
+  item,
+  onDelete,
+  onRoll,
+}: {
+  item: Item
+  onDelete: () => void
+  onRoll: () => void
+}) {
   const { t } = useI18n()
   const kindIdx = ['weapon', 'armor', 'potion', 'artifact', 'misc'].indexOf(item.kind)
   const rarityIdx = ['common', 'uncommon', 'rare', 'very-rare', 'legendary'].indexOf(item.rarity)
+  const color = item.color ?? RARITY_COLOR[item.rarity]
   return (
     <div className="panel item-card">
-      <div className="item-card-head">
-        <span className="inv-dot" style={{ background: RARITY_COLOR[item.rarity] }} />
-        <h3 style={{ margin: 0, color: RARITY_COLOR[item.rarity] }}>{item.name}</h3>
+      <div className="item-card-head" onClick={onRoll}>
+        <span className="inv-dot" style={{ background: color }} />
+        <h3 style={{ margin: 0, color: color }}>{item.name}</h3>
+        {item.damage && <span className="damage-badge">⚔ {item.damage}</span>}
+        {itemDice(item).length > 0 && <span className="roll-hint">🎲</span>}
       </div>
       <p className="item-card-meta">
         {t(KIND_KEYS[kindIdx])} · {t(RARITY_KEYS[rarityIdx])} · {item.weight}
@@ -74,6 +94,8 @@ function CreateItemModal({ onClose, onCreate }: { onClose: () => void; onCreate:
   const [weight, setWeight] = useState(1)
   const [description, setDescription] = useState('')
   const [properties, setProperties] = useState('')
+  const [damage, setDamage] = useState('')
+  const [color, setColor] = useState<string | null>(null)
 
   const kindOptions: ItemKind[] = ['weapon', 'armor', 'potion', 'artifact', 'misc']
   const rarityOptions: Rarity[] = ['common', 'uncommon', 'rare', 'very-rare', 'legendary']
@@ -89,6 +111,8 @@ function CreateItemModal({ onClose, onCreate }: { onClose: () => void; onCreate:
       kind,
       rarity,
       weight,
+      damage: damage.trim() || undefined,
+      color: color ?? undefined,
       description: description.trim(),
       properties: properties
         .split(',')
@@ -142,6 +166,26 @@ function CreateItemModal({ onClose, onCreate }: { onClose: () => void; onCreate:
               min={0}
               value={weight}
               onChange={(e) => setWeight(Number(e.target.value) || 0)}
+            />
+          </div>
+        </div>
+        <div className="row">
+          <div className="field">
+            <label>{t('damage')}</label>
+            <input
+              className="input"
+              value={damage}
+              onChange={(e) => setDamage(e.target.value.toUpperCase())}
+              placeholder={t('damageHint')}
+            />
+          </div>
+          <div className="field" style={{ maxWidth: 110 }}>
+            <label>{t('colorLabel')}</label>
+            <input
+              className="color-input"
+              type="color"
+              value={color ?? RARITY_COLOR[rarity]}
+              onChange={(e) => setColor(e.target.value)}
             />
           </div>
         </div>

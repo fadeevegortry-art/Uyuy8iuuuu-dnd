@@ -9,6 +9,8 @@ export interface Item {
   weight: number
   description: string
   properties: string[]
+  damage?: string
+  color?: string
   icon?: string
   createdAt: number
 }
